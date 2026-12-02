@@ -1,4 +1,12 @@
 vim.opt.showtabline = 2
+local closeTabsRight = function()
+  local curr_tab = vim.fn.tabpagenr()
+
+  while curr_tab <= vim.fn.tabpagenr() do
+    vim.cmd 'tabclose'
+  end
+end
+
 return {
   {
     'crispgm/nvim-tabline',
@@ -20,6 +28,7 @@ return {
   vim.keymap.set('n', '<leader>tt', '<cmd>tabnew<cr>', { desc = '[T]ab new [T]ab' }),
   vim.keymap.set('n', '<leader>tc', '<cmd>tabclose<cr>', { desc = '[T]ab [C]lose' }),
   vim.keymap.set('n', '<leader>to', '<cmd>tabonly<cr>', { desc = '[T]ab [O]nly this left' }),
+  vim.keymap.set('n', '<leader>tr', closeTabsRight, { desc = '[T]ab close to [R]ight' }),
   vim.keymap.set('n', '<S-l>', '<cmd>tabnext<cr>', { desc = 'Tab next' }),
-  vim.keymap.set('n', '<S-h>', '<cmd>tabnext -<cr>', { desc = 'Tab previous' }),
+  vim.keymap.set('n', '<S-h>', '<cmd>tabp<cr>', { desc = 'Tab previous' }),
 }

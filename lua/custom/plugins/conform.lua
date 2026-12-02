@@ -1,6 +1,6 @@
 return { -- Autoformat
   'stevearc/conform.nvim',
-  event = { 'BufWritePre', },
+  event = { 'BufWritePre' },
   cmd = { 'ConformInfo' },
   keys = {
     {
@@ -20,22 +20,28 @@ return { -- Autoformat
         -- Disable "format_on_save lsp_fallback" for languages that don't
         -- have a well standardized coding style. You can add additional
         -- languages here or re-enable it for the disabled ones.
-        local disable_filetypes = { c = true, cpp = true }
+        local disable_filetypes = { c = true, cpp = true, yaml = true, }
+        local fallback_filetypes = {}
         local lsp_format_opt
-        if disable_filetypes[vim.bo[bufnr].filetype] then
-          lsp_format_opt = 'never'
-        else
-          lsp_format_opt = 'fallback'
-        end
-        return {
-          timeout_ms = 500,
-          lsp_format = lsp_format_opt,
-        }
+        return nil
+        -- if disable_filetypes[vim.bo[bufnr].filetype] then
+        --   return nil
+        -- elseif fallback_filetypes[vim.bo[bufnr].filetype] then
+        --   lsp_format_opt = 'never'
+        -- else
+        --   lsp_format_opt = 'fallback'
+        -- end
+        -- return {
+        --   timeout_ms = 500,
+        --   lsp_format = lsp_format_opt,
+        -- }
       end,
       formatters_by_ft = {
         lua = { 'stylua' },
-        c = { 'uncrustify' },
-        cpp = { 'uncrustify' },
+        c = { 'clang_format' },
+        cpp = { 'clang_format' },
+        yaml = { 'yamlfix' },
+        markdown= {'prettier'},
         -- Conform can also run multiple formatters sequentially
         -- python = { "isort", "black" },
         --
@@ -44,10 +50,22 @@ return { -- Autoformat
       },
       formatters = {
         uncrustify = {
-
           cwd = require('conform.util').root_file { '.uncrustify.cfg' },
           require_cwd = false,
         },
+        clang_format = {
+          command = 'clang-format-22',
+          args = {
+            '--style=file',
+            '--fallback-style=llvm',
+            '--fail-on-incomplete-format',
+          },
+          env = {},
+        },
+        -- yamlfix = {
+        --   command = 'yamlfix',
+        --   args = {},
+        -- },
       },
     }
   end,

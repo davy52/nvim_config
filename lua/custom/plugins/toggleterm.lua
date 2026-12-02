@@ -11,6 +11,7 @@ return {
       direction = 'horizontal',
       name = 'bash',
       width = 20,
+      size = 25,
     },
     keys = {
       { '<leader>\\\\', ':TermSelect<cr>', desc = 'List Terminals' },

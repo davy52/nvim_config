@@ -1,11 +1,12 @@
 return {
   'rmagatti/auto-session',
+  dependencies = { 'klen/nvim-config-local' },
   lazy = false,
   keys = {
     -- Will use Telescope if installed or a vim.ui.select picker otherwise
-    { '<leader>wr', '<cmd>SessionSearch<CR>', desc = 'Session search' },
-    { '<leader>ws', '<cmd>SessionSave<CR>', desc = 'Save session' },
-    { '<leader>wa', '<cmd>SessionToggleAutoSave<CR>', desc = 'Toggle autosave' },
+    { '<leader>wr', '<cmd>AutoSession search<CR>', desc = 'Session search' },
+    { '<leader>ws', '<cmd>AutoSession save<CR>', desc = 'Save session' },
+    { '<leader>wa', '<cmd>AutoSession toggle<CR>', desc = 'Toggle autosave' },
   },
 
   ---enables autocomplete for opts
@@ -24,6 +25,9 @@ return {
         alternate_session = { { 'i', 'n' }, '<C-S>' },
         copy_session = { { 'i', 'n' }, '<C-Y>' },
       },
+      enabled = false,
+      auto_create = false,
+      auto_restore = false,
       -- Can also set some Telescope picker options
       -- For all options, see: https://github.com/nvim-telescope/telescope.nvim/blob/master/doc/telescope.txt#L112
       theme_conf = {
@@ -35,5 +39,6 @@ return {
       },
       { allowed_dirs = { '~/repos/*', '~/.config/*' } },
     },
+    post_restore_cmds = { 'ConfigLocalSource' },
   },
 }

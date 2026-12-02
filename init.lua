@@ -107,6 +107,10 @@ vim.opt.relativenumber = true
 -- Enable mouse mode, can be useful for resizin[g[ splits for example!
 vim.opt.mouse = ''
 
+-- vim.opt.encoding = "utf-8"
+-- set fileencodings=utf-8,cp1250
+vim.opt.fileencodings="utf-8,cp1250"
+
 -- Don't show the mode, since it's already in the status line
 vim.opt.showmode = false
 
@@ -114,13 +118,16 @@ vim.opt.showmode = false
 --  Schedule the setting after `UiEnter` because it can increase startup-time.
 --  Remove this option if you want your OS clipboard to remain independent.
 --  See `:help 'clipboard'`
-vim.schedule(function()
-  vim.opt.clipboard = 'unnamedplus'
-end)
+vim.opt.clipboard = 'unnamedplus'
+
+-- make nvim look good in tmux
+vim.opt.termguicolors = true
 
 -- Enable break indent
 vim.opt.breakindent = true
-vim.opt.shiftwidth = 0
+vim.opt.shiftwidth = 4
+vim.opt.tabstop = 4
+vim.opt.expandtab = true
 
 -- Save undo history
 vim.opt.undofile = true
@@ -158,6 +165,9 @@ vim.opt.cursorline = true
 -- Minimal number of screen lines to keep above and below the cursor.
 vim.opt.scrolloff = 10
 
+-- dont move lines when splitting
+vim.opt.splitkeep = 'screen'
+
 -- [[ Basic Keymaps ]]
 --  See `:help vim.keymap.set()`
 
@@ -176,6 +186,7 @@ vim.keymap.set('n', '<leader>Q', '<cmd>cw<CR>', { desc = 'Open [Q]uickfix list' 
 -- NOTE: This won't work in all terminal emulators/tmux/etc. Try your own mapping
 -- or just use <C-\><C-n> to exit terminal mode
 vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
+vim.keymap.set('t', '<C-Space>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
 
 -- TIP: Disable arrow keys in normal mode
 -- vim.keymap.set('n', '<left>', '<cmd>echo "Use h to move!!"<CR>')
@@ -202,7 +213,7 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   desc = 'Highlight when yanking (copying) text',
   group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
   callback = function()
-    vim.highlight.on_yank()
+    vim.hl.on_yank()
   end,
 })
 
@@ -323,7 +334,7 @@ require('lazy').setup({
   { -- Fuzzy Finder (files, lsp, etc)
     'nvim-telescope/telescope.nvim',
     event = 'VimEnter',
-    branch = '0.1.x',
+    -- branch = '0.1.x',
     dependencies = {
       'nvim-lua/plenary.nvim',
       { -- If encountering errors, see telescope-fzf-native README for installation instructions
@@ -340,6 +351,7 @@ require('lazy').setup({
         end,
       },
       { 'nvim-telescope/telescope-ui-select.nvim' },
+      { 'jsongerber/telescope-ssh-config' },
 
       -- Useful for getting pretty icons, but requires a Nerd Font.
       { 'nvim-tree/nvim-web-devicons', enabled = vim.g.have_nerd_font },
@@ -384,23 +396,44 @@ require('lazy').setup({
             '^Releases/',
             '^tools/',
             '^Tools/',
-            '^Makefiles',
+            '^worktree/',
+            '^worktrees/',
+            -- '^Makefiles',
           },
           cache_picker = {
             num_pickers = 5,
             limit_entries = 200,
           },
+          layout_strategy = 'vertical',
         },
         extensions = {
           ['ui-select'] = {
             require('telescope.themes').get_dropdown(),
           },
+          ['ssh-config'] = {
+            client = 'oil',
+            ssh_config_path = '~/.ssh/config',
+          },
+        },
+        mappings = {
+          i = {
+            ["<M-h>"] = require('telescope.actions').results_scrolling_left,
+            ["<M-l>"] = require('telescope.actions').results_scrolling_right,
+          },
+        --   n = {
+        --     ['<C-d>'] = require('telescope.actions').delete_buffer
+        --   },
+        --   i = {
+        --     ['<C-h>'] = "which_key",
+        --     ['<C-d>'] = require('telescope.actions').delete_buffer
+        --   }
         },
       }
 
       -- Enable Telescope extensions if they are installed
       pcall(require('telescope').load_extension, 'fzf')
       pcall(require('telescope').load_extension, 'ui-select')
+      pcall(require('telescope').load_extension, 'ssg-config')
 
       -- See `:help telescope.builtin`
       local builtin = require 'telescope.builtin'
@@ -418,6 +451,7 @@ require('lazy').setup({
       vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
       vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
       vim.keymap.set('n', '<leader><leader>', builtin.buffers, { desc = '[ ] Find existing buffers' })
+      vim.keymap.set({ 'n' }, '<leader>so', '<cmd>Telescope ssh-config<CR>', { desc = '[O]pen ssh connection' })
 
       -- Slightly advanced example of overriding default behavior and theme
       vim.keymap.set('n', '<leader>/', function()
@@ -477,8 +511,8 @@ require('lazy').setup({
     'neovim/nvim-lspconfig',
     dependencies = {
       -- Automatically install LSPs and related tools to stdpath for Neovim
-      { 'williamboman/mason.nvim', config = true }, -- NOTE: Must be loaded before dependants
-      'williamboman/mason-lspconfig.nvim',
+      { 'williamboman/mason.nvim', config = true, version = '1.11.0' }, -- NOTE: Must be loaded before dependants
+      { 'mason-org/mason-lspconfig.nvim', version = 'v1.32.0' },
       'WhoIsSethDaniel/mason-tool-installer.nvim',
 
       -- Useful status updates for LSP.
@@ -516,6 +550,7 @@ require('lazy').setup({
       --
       -- If you're wondering about lsp vs treesitter, you can check out the wonderfully
       -- and elegantly composed help section, `:help lsp-vs-treesitter`
+      --
 
       --  This function gets run when an LSP attaches to a particular buffer.
       --    That is to say, every time a new file is opened that is associated with
@@ -533,6 +568,16 @@ require('lazy').setup({
             mode = mode or 'n'
             vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
           end
+
+          -- modify hover window
+          map('K', function()
+            vim.lsp.buf.hover {
+              border = 'rounded',
+              max_height = 20,
+              max_width = 130,
+              close_events = { 'CursorMoved', 'BufLeave', 'WinLeave', 'LSPDetach' },
+            }
+          end, 'hover', 'n')
 
           -- Jump to the definition of the word under your cursor.
           --  This is where a variable was first declared, or where a function is defined, etc.
@@ -557,7 +602,7 @@ require('lazy').setup({
 
           -- map('<leader>df', require('telescope.builtin').lsp_document_symbols { symbols = 'function' }, '[D]ocument [F]unctions')
           vim.keymap.set('n', '<leader>df', function()
-            require('telescope.builtin').lsp_document_symbols { symbols = 'function' }
+            require('telescope.builtin').lsp_document_symbols { symbols = { 'function', 'method', 'constructor' } }
           end, { buffer = event.buf, desc = '[D]ocument [F]unctions' })
 
           -- Fuzzy find all the symbols in your current workspace.
@@ -567,6 +612,15 @@ require('lazy').setup({
           -- Rename the variable under your cursor.
           --  Most Language Servers support renaming across files, etc.
           map('<leader>dr', vim.lsp.buf.rename, '[R]e[n]ame')
+
+          map('<leader>di', function()
+            local current_diag = vim.diagnostic.config().virtual_text
+            if current_diag then
+              vim.diagnostic.config { virtual_text = false }
+            else
+              vim.diagnostic.config { virtual_text = true }
+            end
+          end, '[I]nline Diagnostics')
 
           -- Execute a code action, usually your cursor needs to be on top of an error
           -- or a suggestion from your LSP for this to activate.
@@ -586,7 +640,7 @@ require('lazy').setup({
           --
           -- When you move your cursor, the highlights will be cleared (the second autocommand).
           local client = vim.lsp.get_client_by_id(event.data.client_id)
-          if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
+          if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
             local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
             vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
               buffer = event.buf,
@@ -613,7 +667,7 @@ require('lazy').setup({
           -- code, if the language server you are using supports them
           --
           -- This may be unwanted, since they displace some of your code
-          if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
+          if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
             map('<leader>dh', function()
               vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf })
             end, '[D] Toggle Inlay [H]ints')
@@ -657,34 +711,35 @@ require('lazy').setup({
       --  - capabilities (table): Override fields in capabilities. Can be used to disable certain LSP features.
       --  - settings (table): Override the default settings passed when initializing the server.
       --        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
+      local local_repo_path = ''
       local servers = {
-        clangd = {
-          keys = {},
-          cmd = {
-            'clangd',
-            '--background-index',
-            '--clang-tidy',
-            '--fallback-style=llvm',
-            '--query-driver=erm-none-eabi-gcc',
-            -- '--compile-commands-dir=./' .. vim.fn.findfile('compile_commands.json', vim.uv.cwd() .. ';', 1):match '^(/.+/)' or '',
-            '--compile-commands-dir=./',
-            '--log=verbose',
-          },
-          filetypes = {
-            'c',
-            'cpp',
-            'objc',
-            'h',
-            'hpp',
-          },
-          root_dir = function(fname)
-            local primary = require('lspconfig.util').root_pattern('.clangd', '.clangd-tidy', 'compile_commands.json', 'compile_flags.json')(fname)
-            local fallback = require('lspconfig.util').find_git_ancestor(fname)
-            local ret = primary or fallback
-
-            return ret
-          end,
+        cmake = {
+          cmd = { 'cmake-language-server' },
+          filetypes = { 'cmake' },
         },
+        ansiblels = {
+          cmd = { 'ansible-language-server', '--stdio' },
+          filetypes = { 'yaml', 'yml' },
+        },
+        basedpyright = {},
+        -- clangd = {
+        --   keys = {},
+        --   cmd = {
+        --     'clangd',
+        --     '--background-index',
+        --     '--clang-tidy',
+        --     '--fallback-style=llvm',
+        --     '--compile-commands-dir=./',
+        --   },
+        --   filetypes = {
+        --     'c',
+        --     'cpp',
+        --     'objc',
+        --     'h',
+        --     'hpp',
+        --   },
+        -- },
+
         -- gopls = {},
         -- pyright = {},
         -- rust_analyzer = {},
@@ -697,19 +752,33 @@ require('lazy').setup({
         -- ts_ls = {},
         --
 
-        lua_ls = {
-          -- cmd = {...},
-          -- filetypes = { ...},
-          -- capabilities = {},
-          settings = {
-            Lua = {
-              completion = {
-                callSnippet = 'Replace',
-              },
-              format = { enable = false },
-              -- You can toggle below to ignore Lua_LS's noisy `missing-fields` warnings
-              -- diagnostics = { disable = { 'missing-fields' } },
+        -- lua_ls = {
+        --   -- cmd = {...},
+        --   -- filetypes = { ...},
+        --   -- capabilities = {},
+        --   settings = {
+        --     Lua = {
+        --       completion = {
+        --         callSnippet = 'Replace',
+        --       },
+        --       format = { enable = false },
+        --       -- You can toggle below to ignore Lua_LS's noisy `missing-fields` warnings
+        --       -- diagnostics = { disable = { 'missing-fields' } },
+        --     },
+        --   },
+        -- },
+        neocmake = {
+          cmd = { 'neocmakelsp', '--stdio' },
+          filetypes = { 'cmake' },
+          single_file_support = true, -- suggested
+          init_options = {
+            format = {
+              enable = false,
             },
+            lint = {
+              enable = true,
+            },
+            scan_cmake_in_package = true, -- default is true
           },
         },
       }
@@ -793,7 +862,10 @@ require('lazy').setup({
             luasnip.lsp_expand(args.body)
           end,
         },
-        completion = { completeopt = 'menu,menuone,noinsert' },
+        completion = { completeopt = 'menu,menuone,noinsert,fuzzy' },
+        window = {
+          completion = cmp.config.window.bordered(),
+        },
 
         -- For an understanding of why these mappings were
         -- chosen, you will need to read `:help ins-completion`
@@ -863,30 +935,14 @@ require('lazy').setup({
     end,
   },
 
-  { -- You can easily change to a different colorscheme.
-    -- Change the name of the colorscheme plugin below, and then
-    -- change the command in the config to whatever the name of that colorscheme is.
-    --
-    -- If you want to see what colorschemes are already installed, you can use `:Telescope colorscheme`.
-    'folke/tokyonight.nvim',
-    priority = 1000, -- Make sure to load this before all the other start plugins.
-    init = function()
-      -- Load the colorscheme here.
-      -- Like many other themes, this one has different styles, and you could load
-      -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
-      vim.cmd.colorscheme 'tokyonight-night'
-
-      -- You can configure highlights by doing something like:
-      vim.cmd.hi 'Comment gui=none'
-    end,
-  },
-
   -- Highlight todo, notes, etc in comments
   {
     'folke/todo-comments.nvim',
     event = 'VimEnter',
     dependencies = { 'nvim-lua/plenary.nvim', 'nvim-telescope/telescope.nvim' },
-    opts = { signs = false },
+    opts = {
+      signs = true,
+    },
     keys = { { '<leader>sc', '<cmd>TodoTelescope<cr>', mode = 'n', desc = '[S]earch Todo [C]omments' } },
   },
 
@@ -936,6 +992,7 @@ require('lazy').setup({
       ensure_installed = {
         'bash',
         'c',
+        'cpp',
         'diff',
         'html',
         'lua',
@@ -947,6 +1004,8 @@ require('lazy').setup({
         'vimdoc',
         'python',
         'toml',
+        'jsonc',
+        'yaml',
       },
       -- Autoinstall languages that are not installed
       auto_install = true,

@@ -1,0 +1,18 @@
+return {}
+-- return {
+--   require('lspconfig').basedpyright.setup {
+--     settings = {
+--       basedpyright = {
+--         analysis = {
+--           autoSearchPaths = true,
+--           diagnosticMode = 'openFilesOnly',
+--           useLibraryCodeForTypes = true,
+--           -- extraPaths = { vim.uv.cwd() .. '/venv/lib/python3.13/site-packages' },
+--         },
+--       },
+--       python = {
+--         -- pythonPath = vim.uv.cwd() .. '/venv/bin/python',
+--       },
+--     },
+--   },
+-- }
